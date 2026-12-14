@@ -1,6 +1,6 @@
 "use strict";
 const D = window.Harbour,
-  demo = location.protocol === "file:";
+  demo = location.protocol === "file:" || location.pathname === "/demo";
 const $ = (s) => document.querySelector(s),
   app = $("#app"),
   modal = $("#modal");
@@ -15,7 +15,10 @@ let db = D.empty(),
   filters = {},
   dragged;
 const key = "harbour-v1",
-  uid = () => crypto.randomUUID();
+  uid = () =>
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -58,7 +61,7 @@ function go(page) {
   else location.hash = page;
 }
 function btn(label, action, id = "", style = "secondary") {
-  return `<button type="button" class="${style}" data-act="${action}" data-id="${esc(id)}">${esc(label)}</button>`;
+  return `<button type="button" ${action === "close" ? 'aria-label="Close"' : ""} class="${style}" data-act="${action}" data-id="${esc(id)}">${esc(label)}</button>`;
 }
 function field(
   name,
@@ -188,10 +191,9 @@ function saved(key) {
     return [];
   }
 }
-let favourites = saved("favourites"),
-  recent = saved("recent");
+let favourites = saved("favourites");
 const navPublic = () =>
-  `<nav class="public">${brand}<div><a href="#homes">Properties</a><a href="#guide">Buyer guide</a><a href="#calculator">Mortgage calculator</a><a class="secondary" href="#dashboard">${demo ? "Open demo" : "Agent workspace"} ↗</a></div></nav>`;
+  `<nav class="public">${brand}<div><a href="#homes">Properties</a><a href="#guide">Buyer guide</a><a href="#calculator">Mortgage calculator</a><a class="secondary" href="#dashboard">${demo ? "Open demo" : "Agent workspace"} →</a></div></nav>`;
 const footer = () =>
   `<footer><span>Harbour · Toronto, Ontario</span><div class="row"><a href="#homes">Properties</a><a href="#guide">Resources</a><a href="#request/Consultation">Consultation</a><a href="#privacy">Privacy & terms</a>${whatsapp ? `<a href="https://wa.me/${whatsapp}">WhatsApp</a>` : ""}</div></footer>`;
 function home() {
@@ -221,7 +223,7 @@ function home() {
   ]
     .map(
       ([n, t, p, page]) =>
-        `<a href="#${page}"><small>${n}</small><h3>${t} ↗</h3><p>${p}</p></a>`,
+        `<a href="#${page}"><small>${n}</small><h3>${t} →</h3><p>${p}</p></a>`,
     )
     .join("")}</section>
 <div class="assistant">${btn("✦  Search assistant", "chat", "", "primary")}</div>`;
@@ -245,7 +247,7 @@ function cards(items, mode = "public", lead = null) {
           const fav = favourites.includes(x.id);
           return `<article><small>${esc(x.area)} · ${x.active ? "Available" : "Off market"}</small><h3>${esc(x.address)}</h3><strong>${money(x.price)}</strong>
 <p>${esc(x.type)} · ${x.beds} bd · ${x.baths} ba</p>
-<details><summary>Property details</summary><p>Square feet · ${value(x.size)}<br>Parking · ${value(x.parking)}<br>Amenities · ${value(x.amenities)}</p><a class="link" rel="noopener noreferrer" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.address + ", " + x.area + ", Ontario")}">View map ↗</a></details>
+<details><summary>Property details</summary><p>Square feet · ${value(x.size)}<br>Parking · ${value(x.parking)}<br>Amenities · ${value(x.amenities)}</p><a class="link" rel="noopener noreferrer" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.address + ", " + x.area + ", Ontario")}">View map →</a></details>
 <small>${esc(x.reference)} · ${date(x.updated)}</small>
 ${
   m
@@ -322,7 +324,7 @@ function publicPage(page, id) {
               )
             : "") +
           area("message", "What else matters?", 1400) +
-          '<input type="text" name="website" hidden tabindex="-1" autocomplete="off"><a href="#privacy" class="link wide" target="_blank">How we use your information ↗</a>' +
+          '<input type="text" name="website" hidden tabindex="-1" autocomplete="off"><a href="#privacy" class="link wide" target="_blank">How we use your information →</a>' +
           check(
             "consent",
             "I agree to be contacted about this request. *",
@@ -422,7 +424,7 @@ function overview() {
 <div class="split"><section><header><h2>Priority buyers</h2><a class="link" href="#buyers">View all →</a></header>
 ${table(rows.sort((a, b) => rank(b).score - rank(a).score).slice(0, 6))}
 <div class="callout"><h3>Bring in new enquiries</h3><p>${demo ? "Submit a test request and see it appear here." : "Share your intake form and track campaign results in Reports."}</p>
-<div class="row"><a class="secondary" href="#request">Open form ↗</a>${demo ? "" : btn("Campaign link", "share")}</div></div></section>
+<div class="row"><a class="secondary" href="#request">Open form →</a>${demo ? "" : btn("Campaign link", "share")}</div></div></section>
 <section><header><h2>Next up</h2><a href="#tasks" class="link">All tasks</a></header>${tasks(pending.slice(0, 5))}</section></div>`;
 }
 function filtered() {
@@ -619,22 +621,23 @@ function workspace(page, id) {
     buyer: () => buyer(l),
   };
   const icons = {
-    dashboard: "⊞",
-    buyers: "◎",
-    pipeline: "▥",
-    tasks: "☑",
-    reports: "◫",
-    listings: "⌂",
-    settings: "⚙",
-    content: "✎",
+    dashboard: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    buyers:
+      "M3 21v-2a6 6 0 0 1 12 0v2M9 3a4 4 0 1 0 .01 8A4 4 0 1 0 9 3M16 4q7 3 0 7m1 3q5 1 4 7",
+    pipeline: "M4 4v16M12 4v10M20 4v6",
+    tasks: "M4 4h16v16H4zM8 12l3 3 5-6",
+    listings: "M3 10l9-7 9 7v11h-7v-7h-4v7H3z",
+    reports: "M3 20h18M5 16v-5m7 5V4m7 12V8",
+    settings: "M4 7h6m4 0h6M4 17h10m4 0h2M10 5h4v4h-4zm4 10h4v4h-4z",
+    content: "M3 21l2-6L17 3l4 4L9 19zM14 6l4 4",
   };
   return `<div class="shell"><aside>${brand}<nav>${Object.entries(nav)
     .map(
       ([k, v]) =>
-        `<a href="#${k}" class="${k === (l ? "buyers" : page) ? "selected" : ""}"><span aria-hidden="true">${icons[k]}</span>${v}</a>`,
+        `<a href="#${k}" class="${k === (l ? "buyers" : page) ? "selected" : ""}"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[k]}"/></svg>${v}</a>`,
     )
     .join("")}</nav>
-<div class="bottom"><small>${esc(user.email)}</small>${demo ? '<a href="#home">View website ↗</a>' : btn("Sign out", "logout", "", "link")}</div></aside>
+<div class="bottom"><small>${esc(user.email)}</small>${demo ? '<a href="#home">View website →</a>' : btn("Sign out", "logout", "", "link")}</div></aside>
 <div class="content"><header class="top"><div><small>Toronto / Workspace</small><h1>${esc(l ? l.name || l.email : nav[page])}</h1></div>
 <div class="row">${demo ? "" : btn("Refresh", "refresh")}${page === "listings" && D.admin(user) ? btn("+ Property", "listing", "", "primary") : D.staff(user) ? btn("+ Buyer", "create", "", "primary") : ""}</div></header>${pages[page]()}</div></div>`;
 }

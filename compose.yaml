@@ -1,0 +1,31 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:3000}
+      DATABASE_URL: ${DATABASE_URL:-}
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      AI_MODEL: ${AI_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+      MARKET_SYNC: ${MARKET_SYNC:-}
+      INVENTORY_SYNC: ${INVENTORY_SYNC:-}
+      LISTING_FEED: ${LISTING_FEED:-}
+      FEED_APPROVED: ${FEED_APPROVED:-}
+    volumes:
+      - records:/app/data
+      - snapshots:/app/backups
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  records:
+  snapshots:
+

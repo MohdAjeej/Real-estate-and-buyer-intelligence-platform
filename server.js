@@ -90,7 +90,7 @@ function createServer(store, publicOrigin = process.env.PUBLIC_ORIGIN) {
             ?.slice(cookie.length + 1) || "";
         const ip = req.socket.remoteAddress;
         if (req.method === "GET") {
-          const file = ["/", "/admin", "/index.html"].includes(route)
+          const file = ["/", "/admin", "/demo", "/index.html"].includes(route)
             ? "index.html"
             : assets.includes(route.slice(8)) && route.startsWith("/public/")
               ? route.slice(1)

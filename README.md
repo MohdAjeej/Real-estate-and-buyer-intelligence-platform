@@ -1,0 +1,42 @@
+# Harbour · Toronto real estate and buyer intelligence
+
+[Download the complete source ZIP](https://github.com/MohdAjeej/Real-estate-and-buyer-intelligence-platform/archive/refs/heads/main.zip) · [Operations](docs/OPERATIONS.md) · [API and architecture](docs/API.md)
+
+Harbour is a working small-team rebuild with a Toronto home search, permission-based enquiry capture, a CRM and optional AI drafting. It starts with no buyers, accounts or property listings.
+
+## Try the demo without a password
+
+1. Extract the whole ZIP. Keep the **public** folder beside **index.html**.
+2. Open **index.html** in a modern browser and click **Open demo**. If your browser blocks local files, start the app below and visit [the demo](http://127.0.0.1:3000/demo).
+3. Click **Start my search** on the public page to submit a test enquiry. Open the buyer in the demo. Try the permissions dialog, property entry and matching, then move the file on the pipeline.
+
+Only use test details in the demo. It keeps changes in your browser where supported. Clear demo removes the records. It never signs you into the server or imports demo records into a live workspace.
+
+## Run the full application
+
+Install Node.js 24 LTS. Open a terminal in this folder. Replace the example email with your own.
+
+```sh
+npm ci
+npm test
+node manage.js owner you@example.com
+npm start
+```
+
+Save the randomly generated password shown in the terminal. Visit [the website](http://127.0.0.1:3000/) or [the agent workspace](http://127.0.0.1:3000/admin). Leave the authenticator field blank unless you set up two-factor authentication. No password is included in this repository. The server listens locally by default.
+
+## Included
+
+- Original Toronto illustration, searchable inventory, saved-home comparison, local keyword assistant, mortgage calculator, buyer guide, consultation and viewing requests.
+- Intake with campaign tracking, consent history, duplicate detection, suppression, contact verification and purpose-specific access. Appointment requests require agent confirmation.
+- Five staff roles, optional TOTP, password hashing, server-side sessions, owner account tools, activity logs and backups.
+- Buyer directory, lead assignment, stage history, 12-stage drag-and-drop pipeline, notes, tasks, review reminders and property shortlists.
+- Configurable buyer priority, manual validation, measured precision on reviewed high-scoring files and property matching with explicit trade-offs.
+- CSV import and export, Excel workbook, campaign and area reports, approved JSON inventory feed, Bank of Canada rate observations and optional WhatsApp contact link.
+- Local recommendations, optional OpenAI / Claude / DeepSeek drafts, and a review step before articles appear in the public guide.
+- SQLite by default, optional PostgreSQL, Docker configuration and a scheduled worker. The shared application needs a running Node server. GitHub hosts the source.
+
+## Scope
+
+This version targets a single team. It does not provide a licensed MLS subscription, general-purpose web scraping, social account synchronization, outbound marketing, generated videos, live calendar confirmations or an interactive demand map. The search assistant extracts keywords locally. No AI request is made unless a configured provider is invoked. There is no claim of independently validated 80% precision. See [deployment and privacy checks](docs/OPERATIONS.md) before collecting real personal information.
+

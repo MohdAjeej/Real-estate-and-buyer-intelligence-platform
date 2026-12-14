@@ -47,7 +47,7 @@ async function main() {
         otp = args.includes("--totp") ? makeSecret() : null;
       await db.provision(address, cmd, password, otp);
       if (cmd !== "remove") {
-        console.log("Save privately. Password shown only once.\\n", password);
+        console.log("Save privately. Password shown only once.\n", password);
         if (otp)
           console.log(
             "Authenticator setup key (time-based, 6 digits, 30s)",

@@ -794,3 +794,16 @@ meter {
     min-width: 0;
   }
 }
+aside nav svg {
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .assistant {
+    position: static;
+    margin: 0 4% 24px;
+    box-shadow: none;
+  }
+  .assistant button {
+    width: 100%;
+  }
+}
