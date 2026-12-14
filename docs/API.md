@@ -5,7 +5,7 @@ flowchart LR
   Visitor -->|Search and intake| HTTP
   Staff -->|Session cookie| HTTP
   HTTP --> Domain
-  Domain --> Store[(SQLite or PostgreSQL)]
+  Domain --> Store[(PostgreSQL)]
   Worker -->|Reviews and permitted feeds| Store
   HTTP -->|Selected fields only| AI[Optional AI provider]
   Demo -->|Local rules| Browser[(Browser storage)]
@@ -52,4 +52,3 @@ The default 100-point score includes purchase intent (25), GTA preference (15), 
 A review snapshots the hot prediction and the reviewer's verdict. The precision displayed in Reports is the proportion of reviewed hot predictions labelled qualified. There is no external validation dataset. For meaningful measurement independently label a representative sample, track sample size and false positives and audit potential bias.
 
 Property matching separately checks budget, area, type, beds, baths, size, parking and individual comma-separated amenities. Missing buyer criteria are skipped. No stated criteria yields no score. Alternatives show unmet conditions. Recheck availability with the attributed source before sharing any property.
-

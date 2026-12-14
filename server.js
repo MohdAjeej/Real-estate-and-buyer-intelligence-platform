@@ -279,15 +279,17 @@ async function main() {
   timer.unref();
   for (const signal of ["SIGINT", "SIGTERM"])
     process.on(signal, () =>
-      server.close(() => {
+      server.close(async () => {
         clearInterval(timer);
-        store.close();
+        await store.close();
       }),
     );
 }
 if (require.main === module)
   main().catch(() => {
-    console.error("Startup failed. Check database settings and PUBLIC_ORIGIN.");
+    console.error(
+      "Startup failed. Check PostgreSQL (DATABASE_URL or PGHOST, PGDATABASE and PGUSER) and PUBLIC_ORIGIN.",
+    );
     process.exitCode = 1;
   });
 module.exports = { createServer };

@@ -10,6 +10,8 @@ const {
 const path = require("node:path"),
   fs = require("node:fs");
 const D = require("./public/domain");
+const { Pool } = require("pg");
+if (fs.existsSync(".env")) process.loadEnvFile(".env");
 const token = () => randomBytes(32).toString("hex");
 const digest = (s) => createHash("sha256").update(s).digest("hex");
 const derive = (password, salt) =>
@@ -35,75 +37,79 @@ function totp(key, step = Math.floor(Date.now() / 30000)) {
     (hash.readUInt32BE(hash[19] & 15) & 0x7fffffff) % 1000000,
   ).padStart(6, "0");
 }
-async function connect(
-  directory = process.env.HARBOUR_DATA || path.resolve("data"),
-  url = process.env.DATABASE_URL,
-) {
-  const initial = JSON.stringify({ users: [], sessions: [], db: D.empty() });
-  let read, modify, close;
+function databaseConfig(env = process.env) {
+  const url = env.DATABASE_URL?.trim();
   if (url) {
-    const pool = new (require("pg").Pool)({ connectionString: url, max: 5 });
-    await pool.query(
-      fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8"),
-    );
-    await pool.query(
-      "INSERT INTO harbour_v1(id,body) VALUES (1,$1) ON CONFLICT DO NOTHING",
-      [initial],
-    );
-    read = async () =>
-      (await pool.query("SELECT body FROM harbour_v1 WHERE id=1")).rows[0].body;
-    modify = async (fn) => {
-      const client = await pool.connect();
-      try {
-        await client.query("BEGIN");
-        const s = (
-          await client.query(
-            "SELECT body FROM harbour_v1 WHERE id=1 FOR UPDATE",
-          )
-        ).rows[0].body;
-        const out = fn(s);
-        await client.query("UPDATE harbour_v1 SET body=$1 WHERE id=1", [
-          JSON.stringify(s),
-        ]);
-        await client.query("COMMIT");
-        return out;
-      } catch (e) {
-        await client.query("ROLLBACK");
-        throw e;
-      } finally {
-        client.release();
-      }
-    };
-    close = () => pool.end();
-  } else {
-    fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
-    const { DatabaseSync } = require("node:sqlite");
-    const sql = new DatabaseSync(path.join(directory, "harbour.sqlite"));
-    sql.exec(
-      "PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS harbour_v1(id INTEGER PRIMARY KEY CHECK(id=1),body TEXT NOT NULL)",
-    );
-    sql.prepare("INSERT OR IGNORE INTO harbour_v1 VALUES(1,?)").run(initial);
-    read = () =>
-      JSON.parse(
-        sql.prepare("SELECT body FROM harbour_v1 WHERE id=1").get().body,
-      );
-    modify = (fn) => {
-      sql.exec("BEGIN IMMEDIATE");
-      try {
-        const s = read(),
-          out = fn(s);
-        sql
-          .prepare("UPDATE harbour_v1 SET body=? WHERE id=1")
-          .run(JSON.stringify(s));
-        sql.exec("COMMIT");
-        return out;
-      } catch (e) {
-        sql.exec("ROLLBACK");
-        throw e;
-      }
-    };
-    close = () => sql.close();
+    if (!/^postgres(ql)?:\/\//i.test(url))
+      throw Error("DATABASE_URL must be a PostgreSQL URL");
+    return { connectionString: url };
   }
+  if (!env.PGHOST || !env.PGDATABASE || !env.PGUSER)
+    throw Error(
+      "Configure PostgreSQL with DATABASE_URL or PGHOST, PGDATABASE and PGUSER",
+    );
+  // node-postgres reads the remaining PG* settings, including PGPASSWORD.
+  return { host: env.PGHOST, database: env.PGDATABASE, user: env.PGUSER };
+}
+async function connect(config = databaseConfig()) {
+  const pool = new Pool({ max: 5, connectionTimeoutMillis: 10000, ...config });
+  pool.on("error", (err) =>
+    console.error("PostgreSQL idle connection error", err.code || "unknown"),
+  );
+  const close = () => pool.end();
+  async function transaction(operation) {
+    const client = await pool.connect();
+    let failed = false;
+    try {
+      await client.query("BEGIN");
+      const result = await operation(client);
+      await client.query("COMMIT");
+      return result;
+    } catch (err) {
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        failed = true;
+      }
+      throw err;
+    } finally {
+      client.release(failed);
+    }
+  }
+  try {
+    await transaction(async (client) => {
+      // Concurrent app, worker and CLI starts must not race first-time DDL.
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtext(current_schema()), hashtext('harbour_v1'))",
+      );
+      await client.query(
+        fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8"),
+      );
+      await client.query(
+        "INSERT INTO harbour_v1(id,body) VALUES (1,$1) ON CONFLICT (id) DO NOTHING",
+        [{ users: [], sessions: [], db: D.empty() }],
+      );
+    });
+  } catch (err) {
+    await close();
+    throw err;
+  }
+  async function read() {
+    const { rows } = await pool.query("SELECT body FROM harbour_v1 WHERE id=1");
+    return rows[0].body;
+  }
+  async function modify(fn) {
+    return transaction(async (client) => {
+      const { rows } = await client.query(
+        "SELECT body FROM harbour_v1 WHERE id=1 FOR UPDATE",
+      );
+      const state = rows[0].body;
+      const result = await fn(state);
+      await client.query("UPDATE harbour_v1 SET body=$1 WHERE id=1", [state]);
+      return result;
+    });
+  }
+
   function current(s, raw) {
     const entry =
       raw &&
@@ -202,4 +208,4 @@ async function connect(
   }
   return { read, modify, close, current, provision, login, logout, change };
 }
-module.exports = { connect, token, roles, makeSecret, totp };
+module.exports = { databaseConfig, connect, token, roles, makeSecret, totp };

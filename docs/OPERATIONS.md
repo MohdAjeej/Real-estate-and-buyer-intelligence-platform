@@ -1,8 +1,24 @@
 # Harbour operations
 
-## Runtime and accounts
+## PostgreSQL configuration
 
-Use Node.js 24 LTS. Run the application, worker and management commands with the same user and database settings. SQLite defaults to data/harbour.sqlite. HARBOUR_DATA overrides the directory. DATABASE_URL selects PostgreSQL and the server creates the schema from schema.sql. Set environment variables in the process or use Node's --env-file flag consistently, including for management commands. No server configuration belongs in public/.
+Harbour uses PostgreSQL for all shared application data. The server, CLI and worker load `.env` from the current working directory. Shell variables take precedence. The app uses `DATABASE_URL` first. Alternatively set `PGHOST`, `PGDATABASE` and `PGUSER`, with `PGPASSWORD` and `PGPORT` as appropriate. If neither configuration is present, startup fails. Use a private connection with certificate verification when connecting over a network. Percent-encode reserved characters in connection URLs.
+
+Use Node.js 24 LTS. Point all processes at the same dedicated database. Give the app role connection rights plus USAGE and CREATE on its schema. On startup the app automatically applies `schema.sql` in a transaction. An advisory lock serializes first-time startup. Existing Harbour PostgreSQL installations retain the `harbour_v1` JSONB table. A row lock protects concurrent writes. Run only one scheduled worker per database.
+
+Run `npm test` to check the local rules. For the complete test suite, set `TEST_DATABASE_URL` to a separate PostgreSQL test database with permission to create schemas. Tests create unique temporary schemas, then drop only those schemas. The PostgreSQL integration tests are skipped when this setting is absent. Never use production credentials for testing.
+
+## Moving an existing workspace
+
+Stop the old application and all worker processes before transferring data. Preserve the old database and a private backup until you have verified the move. If using Docker, keep the original `records` volume. The new PostgreSQL volume is separate. Do not use `docker compose down -v` during migration.
+
+- **Existing PostgreSQL** — retain your previous connection URL when running Node directly. The schema remains compatible. Compose uses its own bundled PostgreSQL database, so use the snapshot method below if switching to Compose.
+- **Existing SQLite file** — for direct Node installs, point the new version at an empty PostgreSQL database and run `node manage.js import-sqlite /path/to/harbour.sqlite`. Use the original directory with any SQLite sidecar files intact. The importer opens the database read-only.
+- **Existing backup or Docker install** — create a private JSON snapshot using the old version's `node manage.js backup` command. For Docker, run it with `docker compose exec app` and copy the snapshot out with `docker compose cp app:/app/backups/FILENAME ./snapshot.json` from a private folder outside the repository. On the new installation, use `node manage.js restore /path/to/snapshot.json`. With Compose, copy the snapshot to the new app's backups directory first, then run `docker compose exec app node manage.js restore /app/backups/FILENAME`.
+
+Import and restore reject nonempty targets. Run the migration before provisioning an owner. Account hashes, MFA settings and CRM records are carried over. Existing login sessions are discarded. Check `node manage.js list`, sign in again, and verify representative buyers and tasks before retiring the old copy.
+
+## Runtime and accounts
 
 ```sh
 node manage.js owner you@example.com --totp
@@ -21,6 +37,8 @@ Owner and admin manage buyer records, permissions, configuration, exports, conte
 
 ## Docker Compose
 
+Before the first start, copy `.env.example` to `.env`. Generate separate strong passwords for `POSTGRES_PASSWORD` (database administrator) and `HARBOUR_DB_PASSWORD` (application login). For example, run `openssl rand -hex 32` twice and store the results privately. The administrator password is only passed to the database container. The PostgreSQL port is not published on the host.
+
 ```sh
 docker compose up -d --build
 docker compose exec app node manage.js owner you@example.com --totp
@@ -28,7 +46,7 @@ docker compose ps
 docker compose exec app npm run backup
 ```
 
-Visit http://127.0.0.1:3000/admin. Compose binds to loopback and keeps records and snapshots in separate volumes. Preserve those volumes during upgrades. Copy .env.example to .env for optional settings. If using a separate PostgreSQL server, configure a secure connection to a private database. Inside Compose, localhost refers to the application container.
+Visit http://127.0.0.1:3000/admin. Compose binds the app to loopback. Preserve the pgdata and snapshots volumes during upgrades. The initialization script creates the harbour role only on an empty PostgreSQL volume. Changing passwords in .env alone does not change existing PostgreSQL roles. Rotate them in the database and update the matching configuration together. Use the direct Node setup for a separately managed PostgreSQL instance.
 
 ## Optional connections
 
@@ -43,7 +61,6 @@ Source refresh can also be started from Reports by the owner. The service checks
 
 1. Before real intake, add the brokerage's legal identity, privacy contact, consent wording and retention policy. Have the intended Ontario use reviewed for privacy, advertising, accessibility and anti-spam obligations. Keep listing permissions current. Record withdrawal promptly. Property and priority scores are aids for human review and never determine housing eligibility.
 2. Use TLS and a reverse proxy with edge rate limiting. Set PUBLIC_ORIGIN to the exact browser origin including scheme and nonstandard port, without a trailing slash. Do not expose the database. The in-memory request limit sees the socket peer, which can be a shared proxy. A generic static server must never serve this repository root.
-3. Keep credentials in a secret manager. Encrypt the host disk, database and backups. SQLite and PostgreSQL store TOTP secrets and buyer data. Regularly review access. Clearing a profile removes linked tasks and events. A suppression email remains after permission withdrawal to prevent accidental reactivation. Review retention of suppression records, snapshots and logs separately.
+3. Keep credentials in a secret manager. Encrypt the host disk, database and backups. PostgreSQL stores TOTP secrets and buyer data. Regularly review access. Clearing a profile removes linked tasks and events. A suppression email remains after permission withdrawal to prevent accidental reactivation. Review retention of suppression records, snapshots and logs separately.
 4. Run npm run backup. The private backups folder receives a JSON snapshot excluding login sessions. Secure the snapshot elsewhere under your control. Restore into an empty database with node manage.js restore PATH_TO_SNAPSHOT. Test recovery on a separate host before replacing any data.
 5. Run npm test, check /api/v1/health/ready and verify login, intake, suppression and backup recovery. The system stores the workspace as a single versioned document and rewrites it within a transaction. Move to normalized tables, external queues, monitoring, pagination and distributed rate limits before high-volume deployment.
-

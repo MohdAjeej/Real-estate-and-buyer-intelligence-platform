@@ -11,6 +11,8 @@ connect()
     }
   })
   .catch(() => {
-    console.error("Worker failed");
+    console.error(
+      "Worker failed. Check the PostgreSQL connection and worker settings.",
+    );
     process.exitCode = 1;
   });
