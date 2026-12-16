@@ -1,0 +1,76 @@
+name: harbour-premium
+x-service: &service
+  image: harbour-premium:local
+  build:
+    context: .
+    args:
+      NEXT_PUBLIC_MAPS_KEY: ${NEXT_PUBLIC_MAPS_KEY:-}
+      NEXT_PUBLIC_GA_ID: ${NEXT_PUBLIC_GA_ID:-}
+      NEXT_PUBLIC_META_PIXEL: ${NEXT_PUBLIC_META_PIXEL:-}
+  env_file: .env
+  environment: &runtime
+    DATABASE_URL: postgresql://harbour:${POSTGRES_PASSWORD:?Set a random hex password}@db:5432/harbour
+    REDIS_URL: redis://redis:6379
+    AUTH_SECRET: ${AUTH_SECRET:?Set a random session secret}
+    OWNER_PASSWORD: ""
+    OWNER_EMAIL: ""
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: harbour
+      POSTGRES_DB: harbour
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    restart: unless-stopped
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U harbour -d harbour"]
+      interval: 5s
+      retries: 20
+      timeout: 4s
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    restart: unless-stopped
+    volumes:
+      - cache:/data
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      retries: 20
+      timeout: 4s
+  init:
+    <<: *service
+    environment:
+      <<: *runtime
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-}
+    command: ["sh","-ec","npm run migrate && npm run seed"]
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    <<: *service
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    ports: ["127.0.0.1:3000:3000"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/v1/preferences').then(r=>process.exit(r.ok?0:1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 4
+  worker:
+    <<: *service
+    command: ["npm","run","worker"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  postgres:
+  cache:

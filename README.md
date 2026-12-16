@@ -1,5 +1,9 @@
 # Harbour · Toronto real estate and buyer intelligence
 
+**[Open the premium Next.js website and setup guide](premium/README.md)** · [Browse the new source](premium/) · [Implementation and test status](premium/TASKS.md)
+
+The new website lives in `premium/`. Run its commands there. The instructions below cover the earlier standalone Harbour app. Keep their databases separate.
+
 [Download the complete source ZIP](https://github.com/MohdAjeej/Real-estate-and-buyer-intelligence-platform/archive/refs/heads/main.zip) · [Operations](docs/OPERATIONS.md) · [API and architecture](docs/API.md)
 
 Harbour is a working small-team rebuild with a Toronto home search, permission-based enquiry capture, a CRM and optional AI drafting. It starts with no buyers, accounts or property listings.
