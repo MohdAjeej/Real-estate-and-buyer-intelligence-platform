@@ -1,0 +1,14 @@
+.git
+.env*
+data
+backups
+node_modules
+*.sqlite*
+*.db*
+*.xlsx
+*.csv
+*.zip
+*.key
+*.pem
+test
+docs

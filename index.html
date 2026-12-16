@@ -2,23 +2,241 @@
 <html lang="en-CA">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#073e3d" />
-    <meta
-      name="description"
-      content="Plan a Toronto home search, estimate mortgage payments and request a personalized property shortlist."
-    />
-    <title>Harbour · Toronto real estate</title>
-    <link rel="icon" href="./public/mark.svg" />
-    <link rel="stylesheet" href="./public/styles.css" />
-    <script defer src="./public/domain.js"></script>
-    <script defer src="./public/csv.js"></script>
-    <script defer src="./public/app.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Harbour | Greater Toronto Real Estate • Offline preview</title>
+    <meta name="robots" content="noindex" />
+    <link rel="stylesheet" href="./preview/reset.css" />
+    <link rel="stylesheet" href="./app/globals.css" />
+    <link rel="stylesheet" href="./preview/site.css" />
+    <script src="./preview/site.js" defer></script>
   </head>
   <body>
-    <main id="app"><p>Opening Harbour…</p></main>
-    <dialog id="modal"></dialog>
-    <div id="toast" role="status"></div>
-    <noscript>Enable JavaScript to use Harbour.</noscript>
+    <header class="over">
+      <div class="wrap between">
+        <a href="#home" class="brand"
+          ><svg
+            viewBox="0 0 42 40"
+            width="40"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            aria-hidden="true"
+          >
+            <path
+              d="M3 37V16L17 5V37M10 37V20L17 14M24 37V5L38 16V37M24 14L31 20V37M17 24H24"
+            /></svg
+          >Harbour</a
+        >
+        <nav id="nav">
+          <a href="#collection" data-sort="Buy">Buy</a
+          ><a href="#collection" data-sort="Rent">Rent</a
+          ><a href="#collection" data-sort="Pre-construction"
+            >New developments</a
+          ><a href="#budget">Mortgage calculator</a>
+        </nav>
+        <div class="actions">
+          <a aria-label="Shortlist" href="#collection" data-sort="Saved"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              width="20"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path
+                d="M12 21 3.6 12.8C-2.3 6.8 5.3-.8 12 5.9 18.7-.8 26.3 6.8 20.4 12.8Z"
+              /></svg
+            ><span id="count"></span
+          ></a>
+          <button class="gold start">Full website →</button
+          ><button
+            class="mobile"
+            aria-label="Menu"
+            aria-controls="nav"
+            aria-expanded="false"
+          >
+            ☰
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="hero" id="home">
+        <img
+          id="cover"
+          src="./public/photos/3.webp"
+          alt="Modern home at dusk"
+        />
+        <div class="wrap">
+          <div class="eyebrow">Greater Toronto real estate</div>
+          <h1>The art of<br /><em>finding home.</em></h1>
+          <p>Explore exceptional homes across Toronto and the GTA.</p>
+          <div class="tabs">
+            <button aria-pressed="true">Buy</button
+            ><button aria-pressed="false">Sell</button
+            ><button aria-pressed="false">Rent</button>
+          </div>
+          <form class="finder">
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
+              <circle cx="12" cy="10" r="2.6" />
+            </svg>
+            <input
+              name="q"
+              aria-label="Location"
+              list="places"
+              placeholder="City, property type or reference"
+              autocomplete="off"
+            /><datalist id="places"></datalist>
+            <select aria-label="Home type" id="type">
+              <option value="">All property types</option>
+            </select>
+            <button class="btn">
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                fill="none"
+                stroke-width="2"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" /></svg
+              ><span>Search</span>
+            </button>
+          </form>
+        </div>
+        <div class="wrap controls">
+          <div>
+            <span id="number">01</span><progress max="3" value="1"></progress>03
+          </div>
+          <button aria-label="Previous photo">‹</button
+          ><button aria-label="Next photo">›</button
+          ><span class="tag">Offline preview</span>
+        </div>
+      </section>
+      <section class="wrap band" id="collection">
+        <div class="eyebrow">Illustrative listings</div>
+        <div class="between">
+          <h2 tabindex="-1" id="results">The collection</h2>
+          <div class="tools">
+            <button class="outline-btn" data-sort="All">All homes</button>
+            <button class="outline-btn" data-sort="Buy">For sale</button>
+            <button class="outline-btn" data-sort="Rent">For rent</button>
+            <button class="outline-btn" data-sort="Saved">Saved</button>
+          </div>
+        </div>
+        <p id="summary" role="status"></p>
+        <div class="cards" id="cards"></div>
+      </section>
+      <section class="cream band" id="budget">
+        <div class="wrap">
+          <div class="eyebrow">Plan your move</div>
+          <h2>Mortgage calculator</h2>
+          <div class="duo">
+            <form class="fields" id="loan">
+              <label
+                >Home price (CAD)<input
+                  id="price"
+                  type="number"
+                  value="850000"
+                  min="1"
+                  required
+              /></label>
+              <label
+                >Down payment (CAD)<input
+                  id="deposit"
+                  type="number"
+                  value="170000"
+                  min="0"
+                  required
+              /></label>
+              <label
+                >Annual interest (%)<input
+                  id="rate"
+                  type="number"
+                  value="4.5"
+                  min="0"
+                  max="100"
+                  step="any"
+                  required
+              /></label>
+              <label
+                >Years<input
+                  id="years"
+                  type="number"
+                  value="25"
+                  min="1"
+                  max="50"
+                  required
+              /></label>
+            </form>
+            <div class="panel">
+              <small>Monthly principal and interest</small>
+              <h2><output id="monthly"></output></h2>
+              <p>
+                Illustration in CAD with semi-annual compounding. Taxes, fees
+                and insurance are excluded.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <div>
+          <h2>Harbour</h2>
+          <p>Offline preview • Illustrative properties only</p>
+        </div>
+        <a href="#home">Return to search ↑</a
+        ><button class="gold start">Run the full website →</button>
+      </div>
+    </footer>
+    <dialog id="help">
+      <form method="dialog">
+        <button aria-label="Close" class="round close">×</button>
+      </form>
+      <div class="eyebrow">Harbour • full app</div>
+      <h3 id="helpTitle">Start the full website</h3>
+      <p>
+        For accounts, valuation requests, appointments and the CRM, start the
+        app from the extracted folder. This offline preview sends no data.
+      </p>
+      <ol>
+        <li>Install Node.js 24 and start Docker Desktop.</li>
+        <li>
+          On Windows double-click <b>Start-Harbour.cmd</b>. On Mac or Linux run
+          <code>node start.mjs</code> in the extracted folder.
+        </li>
+        <li>
+          Once startup finishes, open the website. Administrator credentials are
+          in your local <code>.env</code> file.
+        </li>
+      </ol>
+      <a class="btn" href="http://localhost:3000" target="_blank" rel="noopener"
+        >Open running website →</a
+      >
+    </dialog>
+    <dialog id="details">
+      <form method="dialog">
+        <button aria-label="Close" class="round close">×</button>
+      </form>
+      <img alt="" id="photo" />
+      <div class="eyebrow">Illustrative home</div>
+      <h3 id="title"></h3>
+      <p id="spec"></p>
+      <div class="tools">
+        <button class="btn" id="estimate">Calculate payments</button
+        ><button class="outline-btn start">Booking instructions</button>
+      </div>
+    </dialog>
   </body>
 </html>

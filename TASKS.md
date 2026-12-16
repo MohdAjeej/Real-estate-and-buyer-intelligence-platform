@@ -29,3 +29,7 @@ The numbers follow the requested work plan. Validation combined incremental chec
 ## Before live use
 
 Use an isolated staging deployment and licensed records. Review listing publication rights and displayed attribution, configure provider secrets, verify account ownership, add file scanning, approve communication and privacy procedures and test provider failure paths. Review query limits, durable delivery retries, consent history, data retention and complete account erasure before handling customer information at scale. See [setup and configuration](README.md).
+
+## Download packaging
+
+The premium project is now at the root. The old implementation is isolated in legacy and excluded from git archives. The offline index uses local assets and a subset of demo features. Run the Next.js server for account and database features. Test the preview with Python Playwright and Chromium using `python tests/offline.py`. In a managed browser that restricts file URLs, `QA_STATIC_ROUTER=1` serves the extracted files from an offline test route.

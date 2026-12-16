@@ -1,3 +1,4 @@
+import "./tailwind.css";
 import "./globals.css";
 import { Header, Client } from "@/components/site";
 import { current } from "@/auth";

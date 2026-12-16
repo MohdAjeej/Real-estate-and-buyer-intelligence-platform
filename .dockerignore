@@ -1,15 +1,14 @@
 .git
 .env*
-data
-backups
+*.log
+.next
 node_modules
-*.sqlite*
-*.db*
-*.xlsx
-*.csv
-*.zip
-*.key
-*.pem
-test
-docs
+coverage
+*.tsbuildinfo
+next-env.d.ts
+__pycache__
 
+legacy/
+premium/
+preview/
+index.html

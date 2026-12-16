@@ -1,11 +1,15 @@
 FROM node:24-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci --omit=dev --ignore-scripts && mkdir backups && chown node:node backups
-COPY database.js manage.js report.js server.js services.js worker.js index.html schema.sql ./
-COPY public/ ./public/
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY . .
+ARG NEXT_PUBLIC_MAPS_KEY
+ARG NEXT_PUBLIC_GA_ID
+ARG NEXT_PUBLIC_META_PIXEL
+RUN npm run build && chown -R node:node .next
+ENV NODE_ENV=production
 USER node
-ENV HOST=0.0.0.0 PORT=3000
 EXPOSE 3000
-CMD ["node","server.js"]
-
+CMD ["npm","start"]

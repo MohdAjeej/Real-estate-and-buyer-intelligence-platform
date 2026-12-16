@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: harbour
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set the PostgreSQL administrator password in .env}
+      HARBOUR_DB_PASSWORD: ${HARBOUR_DB_PASSWORD:?Set the application database password in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/10-app-role.sql:/docker-entrypoint-initdb.d/10-app-role.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "harbour", "-d", "harbour"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:3000}
+      PGHOST: db
+      PGUSER: harbour
+      PGDATABASE: harbour
+      PGPASSWORD: ${HARBOUR_DB_PASSWORD:?Set the application database password in .env}
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      AI_MODEL: ${AI_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+      MARKET_SYNC: ${MARKET_SYNC:-}
+      INVENTORY_SYNC: ${INVENTORY_SYNC:-}
+      LISTING_FEED: ${LISTING_FEED:-}
+      FEED_APPROVED: ${FEED_APPROVED:-}
+    volumes:
+      - snapshots:/app/backups
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  pgdata:
+  snapshots:

@@ -1,9 +1,0 @@
-.git
-.env*
-*.log
-.next
-node_modules
-coverage
-*.tsbuildinfo
-next-env.d.ts
-__pycache__
