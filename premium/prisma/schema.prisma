@@ -1,0 +1,310 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Brokerage {
+  id               String         @id @default(uuid()) @db.Uuid
+  created          DateTime       @default(now())
+  updated          DateTime       @updatedAt
+  rowsUser         User[]
+  rowsToken        Token[]
+  rowsProperty     Property[]
+  rowsPriceHistory PriceHistory[]
+  rowsLead         Lead[]
+  rowsActivity     Activity[]
+  rowsPreference   Preference[]
+  rowsContent      Content[]
+  rowsMessage      Message[]
+  rowsSubscription Subscription[]
+  rowsCampaign     Campaign[]
+  rowsDelivery     Delivery[]
+  rowsAudit        Audit[]
+  rowsRate         Rate[]
+  key              String         @unique
+  name             String
+}
+
+model User {
+  id                 String       @id @default(uuid()) @db.Uuid
+  created            DateTime     @default(now())
+  updated            DateTime     @updatedAt
+  site               String
+  brokerage          Brokerage    @relation(fields: [site], references: [key])
+  rowsTokenuser      Token[]      @relation("Tokenuser")
+  rowsPropertyagent  Property[]   @relation("Propertyagent")
+  rowsPropertyowner  Property[]   @relation("Propertyowner")
+  rowsLeadagent      Lead[]       @relation("Leadagent")
+  rowsLeadcustomer   Lead[]       @relation("Leadcustomer")
+  rowsPreferenceuser Preference[] @relation("Preferenceuser")
+  rowsMessageuser    Message[]    @relation("Messageuser")
+  name               String
+  email              String
+  password           String?
+  role               String       @default("Buyer")
+  verified           Boolean      @default(false)
+  totp               String?
+  active             Boolean      @default(true)
+  version            Int          @default(1)
+  profile            Json         @default("{}")
+
+  @@unique([site, email])
+}
+
+model Token {
+  id        String    @id @default(uuid()) @db.Uuid
+  created   DateTime  @default(now())
+  updated   DateTime  @updatedAt
+  site      String
+  brokerage Brokerage @relation(fields: [site], references: [key])
+  user      User      @relation("Tokenuser", fields: [userId], references: [id])
+  userId    String    @db.Uuid
+  hash      String    @unique
+  purpose   String
+  expires   DateTime
+
+  @@index([expires])
+}
+
+model Property {
+  id                       String         @id @default(uuid()) @db.Uuid
+  created                  DateTime       @default(now())
+  updated                  DateTime       @updatedAt
+  site                     String
+  brokerage                Brokerage      @relation(fields: [site], references: [key])
+  agent                    User?          @relation("Propertyagent", fields: [agentId], references: [id])
+  owner                    User?          @relation("Propertyowner", fields: [ownerId], references: [id])
+  rowsPriceHistoryproperty PriceHistory[] @relation("PriceHistoryproperty")
+  rowsLeadproperty         Lead[]         @relation("Leadproperty")
+  slug                     String
+  reference                String
+  title                    String
+  address                  String
+  city                     String
+  area                     String
+  postal                   String
+  mls                      String?
+  type                     String
+  purpose                  String
+  status                   String
+  price                    Decimal        @db.Decimal(14, 2)
+  beds                     Int
+  baths                    Float
+  size                     Int
+  parking                  Int
+  garage                   Boolean
+  basement                 Boolean
+  furnished                Boolean
+  age                      Int?
+  luxury                   Boolean
+  featured                 Boolean
+  amenities                String[]
+  photos                   String[]
+  description              String
+  lat                      Float?
+  lng                      Float?
+  detail                   Json
+  openAt                   DateTime?
+  agentId                  String?        @db.Uuid
+  ownerId                  String?        @db.Uuid
+  demo                     Boolean        @default(false)
+  deleted                  DateTime?
+
+  @@unique([site, slug])
+  @@unique([site, reference])
+  @@index([site, city, purpose, status, price])
+  @@index([site, agentId])
+}
+
+model PriceHistory {
+  id         String    @id @default(uuid()) @db.Uuid
+  created    DateTime  @default(now())
+  updated    DateTime  @updatedAt
+  site       String
+  brokerage  Brokerage @relation(fields: [site], references: [key])
+  property   Property  @relation("PriceHistoryproperty", fields: [propertyId], references: [id])
+  propertyId String    @db.Uuid
+  price      Decimal   @db.Decimal(14, 2)
+
+  @@index([propertyId, created])
+}
+
+model Lead {
+  id               String     @id @default(uuid()) @db.Uuid
+  created          DateTime   @default(now())
+  updated          DateTime   @updatedAt
+  site             String
+  brokerage        Brokerage  @relation(fields: [site], references: [key])
+  agent            User?      @relation("Leadagent", fields: [agentId], references: [id])
+  customer         User?      @relation("Leadcustomer", fields: [customerId], references: [id])
+  property         Property?  @relation("Leadproperty", fields: [propertyId], references: [id])
+  rowsActivitylead Activity[] @relation("Activitylead")
+  name             String
+  email            String
+  phone            String?
+  kind             String
+  city             String?
+  min              Decimal?   @db.Decimal(14, 2)
+  max              Decimal?   @db.Decimal(14, 2)
+  details          Json
+  source           String
+  campaign         String?
+  score            Int
+  factors          Json
+  temperature      String
+  stage            String     @default("New Lead")
+  consent          Boolean
+  agentId          String?    @db.Uuid
+  customerId       String?    @db.Uuid
+  propertyId       String?    @db.Uuid
+
+  @@unique([site, email, kind])
+  @@index([site, agentId, stage])
+  @@index([site, temperature])
+}
+
+model Activity {
+  id         String    @id @default(uuid()) @db.Uuid
+  created    DateTime  @default(now())
+  updated    DateTime  @updatedAt
+  site       String
+  brokerage  Brokerage @relation(fields: [site], references: [key])
+  lead       Lead      @relation("Activitylead", fields: [leadId], references: [id])
+  leadId     String    @db.Uuid
+  action     String
+  text       String
+  due        DateTime?
+  done       Boolean   @default(false)
+  amount     Decimal?  @db.Decimal(14, 2)
+  commission Decimal?  @db.Decimal(14, 2)
+
+  @@index([site, leadId, created])
+  @@index([site, due])
+}
+
+model Preference {
+  id        String    @id @default(uuid()) @db.Uuid
+  created   DateTime  @default(now())
+  updated   DateTime  @updatedAt
+  site      String
+  brokerage Brokerage @relation(fields: [site], references: [key])
+  user      User      @relation("Preferenceuser", fields: [userId], references: [id])
+  userId    String    @db.Uuid
+  kind      String
+  key       String
+  data      Json
+
+  @@unique([site, userId, kind, key])
+}
+
+model Content {
+  id        String    @id @default(uuid()) @db.Uuid
+  created   DateTime  @default(now())
+  updated   DateTime  @updatedAt
+  site      String
+  brokerage Brokerage @relation(fields: [site], references: [key])
+  kind      String
+  title     String
+  slug      String
+  body      String
+  image     String?
+  published Boolean   @default(false)
+
+  @@unique([site, kind, slug])
+}
+
+model Message {
+  id        String    @id @default(uuid()) @db.Uuid
+  created   DateTime  @default(now())
+  updated   DateTime  @updatedAt
+  site      String
+  brokerage Brokerage @relation(fields: [site], references: [key])
+  user      User?     @relation("Messageuser", fields: [userId], references: [id])
+  userId    String?   @db.Uuid
+  thread    String
+  question  String
+  answer    String
+
+  @@index([site, thread])
+}
+
+model Subscription {
+  id                       String     @id @default(uuid()) @db.Uuid
+  created                  DateTime   @default(now())
+  updated                  DateTime   @updatedAt
+  site                     String
+  brokerage                Brokerage  @relation(fields: [site], references: [key])
+  rowsDeliverysubscription Delivery[] @relation("Deliverysubscription")
+  email                    String
+  phone                    String?
+  channel                  String
+  enabled                  Boolean    @default(true)
+  token                    String     @unique
+
+  @@unique([site, email, channel])
+}
+
+model Campaign {
+  id                   String     @id @default(uuid()) @db.Uuid
+  created              DateTime   @default(now())
+  updated              DateTime   @updatedAt
+  site                 String
+  brokerage            Brokerage  @relation(fields: [site], references: [key])
+  rowsDeliverycampaign Delivery[] @relation("Deliverycampaign")
+  title                String
+  body                 String
+  channel              String
+  trigger              String
+  segment              String
+  delay                Int
+  start                DateTime
+  active               Boolean    @default(true)
+}
+
+model Delivery {
+  id             String       @id @default(uuid()) @db.Uuid
+  created        DateTime     @default(now())
+  updated        DateTime     @updatedAt
+  site           String
+  brokerage      Brokerage    @relation(fields: [site], references: [key])
+  campaign       Campaign     @relation("Deliverycampaign", fields: [campaignId], references: [id])
+  subscription   Subscription @relation("Deliverysubscription", fields: [subscriptionId], references: [id])
+  campaignId     String       @db.Uuid
+  subscriptionId String       @db.Uuid
+  event          String
+  state          String
+  due            DateTime
+
+  @@unique([campaignId, subscriptionId, event])
+  @@index([site, state, due])
+}
+
+model Audit {
+  id        String    @id @default(uuid()) @db.Uuid
+  created   DateTime  @default(now())
+  updated   DateTime  @updatedAt
+  site      String
+  brokerage Brokerage @relation(fields: [site], references: [key])
+  actor     String
+  action    String
+  target    String
+
+  @@index([site, created])
+}
+
+model Rate {
+  id        String    @id @default(uuid()) @db.Uuid
+  created   DateTime  @default(now())
+  updated   DateTime  @updatedAt
+  site      String
+  brokerage Brokerage @relation(fields: [site], references: [key])
+  key       String
+  count     Int       @default(1)
+  expires   DateTime
+
+  @@unique([site, key])
+}
